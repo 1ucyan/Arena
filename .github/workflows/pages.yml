@@ -1,0 +1,50 @@
+# Публикует страницу Арены (папку public/) на GitHub Pages после каждого изменения в main.
+# Без сервера страница сама работает в режиме «без сервера»: турниры хранятся в браузере.
+# Перед публикацией прогоняются тесты движка.
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.js
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # _headers нужен только Cloudflare; .nojekyll отключает обработку Jekyll.
+      - name: Собрать страницу
+        run: |
+          mkdir site
+          cp -r public/. site/
+          rm site/_headers
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
