@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Имя Worker'а: из него получается адрес https://arena.<ваш-поддомен>.workers.dev
+  "name": "arena",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-06-01",
+  // Страницы, скрипты и шрифты раздаются как статические файлы; Worker отвечает только на /api/*.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "arena",
+      // Замените на database_id, который выведет команда: npx wrangler d1 create arena
+      "database_id": "073ab1ec-f8ea-4d89-b3a5-605c6babbe8d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Мгновенные обновления: открытые страницы и табло держат WebSocket с объектом своего турнира.
+  "durable_objects": {
+    "bindings": [{"name": "LIVE", "class_name": "TournamentLive"}]
+  },
+  "migrations": [
+    {"tag": "v1", "new_sqlite_classes": ["TournamentLive"]}
+  ],
+  // Ограничение частоты: попытки входа и создание турниров с одного адреса за минуту.
+  // namespace_id — любое число, своё для каждого ограничителя в аккаунте.
+  "ratelimits": [
+    {"name": "SIGNIN_LIMIT", "namespace_id": "4101", "simple": {"limit": 10, "period": 60}},
+    {"name": "CREATE_LIMIT", "namespace_id": "4102", "simple": {"limit": 20, "period": 60}}
+  ],
+  // Логин администратора (страница /#admin). Пароль задаётся секретом, а не здесь:
+  //   npx wrangler secret put ADMIN_PASSWORD
+  "vars": {"ADMIN_LOGIN": "admin"},
+  // Каждую ночь (03:30 UTC) удаляются истёкшие сессии организаторов и администратора.
+  "triggers": {
+    "crons": ["30 3 * * *"]
+  }
+}

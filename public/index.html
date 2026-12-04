@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Арена — спортивные турниры</title>
+<meta name="theme-color" content="#f8fafc"><meta name="description" content="Создание спортивных турниров, жеребьёвка, турнирные сетки и результаты матчей.">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<!-- Plain scripts in order, no modules: the page also opens from a folder (file://). -->
+<script src="engine.js" defer></script><script src="participants.js" defer></script><script src="qr.js" defer></script><script src="art.js" defer></script><script src="export.js" defer></script><script src="core.js" defer></script><script src="board.js" defer></script><script src="tv.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="logoGold" x2="1" y2="0.7"><stop stop-color="#ff9a29"/><stop offset="1" stop-color="#ef5b00"/></linearGradient></defs>
+<symbol id="logo" viewBox="-42 -40 84 82"><path d="M-25 -26 H-37 V-18 Q-37 5 -19 7 M25 -26 H37 V-18 Q37 5 19 7" fill="none" stroke="#ff861b" stroke-width="6" stroke-linejoin="round"/><path d="M-25 -34 H25 Q28 -34 28 -30 L25 -10 Q22 10 5 15 V28 H12 Q20 28 20 36 H-20 Q-20 28 -12 28 H-5 V15 Q-22 10 -25 -10 L-28 -30 Q-28 -34 -25 -34Z" fill="url(#logoGold)"/><path d="M0 -24 4 -14 15 -13 7 -6 9 5 0 0 -9 5 -7 -6 -15 -13 -4 -14Z" fill="#fff"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.2 2.3c-1.2.8-1.6 1.1-1.6 2.4m0 2.1v.4"/></symbol>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M7 4h10v4c0 4-2 6-5 6s-5-2-5-6zM7 6H4v2c0 2 1 4 4 4m9-6h3v2c0 2-1 4-4 4m-4 2v4m-4 2h8"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4m-6 2-2 2a3.5 3.5 0 0 0 5 5l3-3m-4-8 3-3a3.5 3.5 0 0 1 5 5l-2 2"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3m-6 0 2 2"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="tv" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8m-4-4v4"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M3 5h6v4H3zm0 10h6v4H3zm12-5h6v4h-6zM9 7h3v10H9m3-5h3"/></symbol>
+<symbol id="qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2v2h-2zm4 4h2v2h-2zm-4 4v-2m6-6h-2"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></symbol>
+<symbol id="archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9m-9 4h4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15H4V4h11v1"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5m-7.6 6.9 7.6 4.5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 4v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 20 4-1 11-11-3-3L5 16zm10-13 3 3"/></symbol>
+<symbol id="grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" style="stroke-width:3.2"/></symbol><symbol id="up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol><symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="shuffle" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3m0 0-3-3m3 3-3 3M4 17h3c1.7 0 2.8-1.1 3.7-2.6m2.6-4.8C14.2 8.1 15.3 7 17 7h3m0 0-3-3m3 3-3 3"/></symbol>
+<symbol id="print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z"/></symbol>
+<symbol id="crown" viewBox="0 0 24 24"><path d="M4.5 17.5 3 7.5l5 4 4-6.5 4 6.5 5-4-1.5 10z"/><path d="M5 20.5h14"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/></symbol>
+<symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9M18 14v6H4V6h6"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4m-4 5a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="logout" viewBox="0 0 24 24"><path d="M14 4h5v16h-5m-4-12-4 4 4 4m-4-4h10"/></symbol>
+</svg>
+<header><div class="bar"><a class="brand" href="#home" aria-label="Арена, главная"><svg aria-hidden="true"><use href="#logo"/></svg><span>Арена<small>турнирная платформа</small></span></a>
+<nav aria-label="Основная навигация"><a id="myNav" class="pill" href="#mine">Мои турниры</a><button id="loginNav" class="pill accent" data-act="login">Вход организатора</button></nav>
+<div class="headIcons"><button class="roundBtn" data-act="help" aria-label="Справка" title="Справка"><svg class="icon"><use href="#help"/></svg></button><button class="themeSwitch" id="themeSwitch" data-act="theme" role="switch" aria-checked="false" aria-label="Тёмная тема" title="Тёмная тема"><svg class="icon sunIcon" aria-hidden="true"><use href="#sun"/></svg><svg class="icon moonIcon" aria-hidden="true"><use href="#moon"/></svg><span class="knob" aria-hidden="true"></span></button></div></div></header>
+<main id="home"><div class="homeInner">
+<h1 class="pageTitle">Форматы турниров</h1>
+<p class="lead">Выберите подходящий формат проведения турнира</p>
+<div class="formatList" id="cards"></div>
+</div></main>
+<main id="secondary" hidden></main>
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="dialogTop"><span class="sectionlabel" id="dialogLabel"></span><button class="square" id="close" aria-label="Закрыть"><svg class="icon"><use href="#x"/></svg></button></div><h2 id="dialogTitle"></h2><div id="dialogBody"></div></dialog>
+<dialog id="helpModal" aria-labelledby="helpTitle"><div class="dialogTop"><span class="sectionlabel">Справка</span><button class="square" id="helpClose" aria-label="Закрыть справку"><svg class="icon"><use href="#x"/></svg></button></div><h2 id="helpTitle"></h2><div id="helpBody"></div><div class="actions"><button class="primary" id="helpDone">Понятно</button></div></dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>
