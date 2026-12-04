@@ -10,7 +10,7 @@ const ArenaTheme=(()=>{
   const valid=v=>v==='dark'||v==='light';
   const site=()=>{const t=read('arena-theme');return valid(t)?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';};
   const screen=()=>{const t=read('arena-tv-theme');return valid(t)?t:site();};
-  const onScreen=()=>/^#(tv|grid)\//i.test(location.hash);
+  const onScreen=()=>/^\/(tv|grid)\//i.test(location.pathname)||/^#(tv|grid)\//i.test(location.hash);
   let shown=null;// null before the first call, then whether a screen is shown
   function apply(isScreen=onScreen()){
     if(isScreen&&shown===false)write('arena-tv-theme',site());

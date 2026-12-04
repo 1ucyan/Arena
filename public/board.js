@@ -172,11 +172,10 @@ const Board=(()=>{
     return panel(title,html`<div class="tablescroll"><table class="standings"><thead><tr>${columns.map(c=>html`<th>${c}</th>`)}</tr></thead><tbody>${
       rows.map(r=>html`<tr${r.place===1?raw(' class="lead"'):''}>${cells(s,r).map((v,i)=>html`<td>${i===1?who(s,r.id):v}</td>`)}</tr>`)}</tbody></table></div>`);
   }
-  /** The «Турнирная таблица» tab. */
-  function render(container,s,editable,onWiden=null){
+  /** The markup of the «Турнирная таблица» tab; connect() then draws its bracket lines. */
+  function tableTab(s,editable){
     const tables=s.format==='groups'?Object.keys(s.groups).map(g=>table(s,g)):[table(s,null)];
-    container.innerHTML=html`${editable?html`<p class="boardHint">Нажмите на встречу, чтобы назначить площадку и судью, начать матч или ввести счёт.</p>`:''}${bracket(s,{editable})}${tables}`;
-    connect(container,{onWiden});
+    return html`${editable?html`<p class="boardHint">Нажмите на встречу, чтобы назначить площадку и судью, начать матч или ввести счёт.</p>`:''}${bracket(s,{editable})}${tables}`;
   }
 
   // Draws the bracket lines. Each participant row of a match gets a short line from the right
@@ -185,14 +184,22 @@ const Board=(()=>{
   // Lines that share a gap get their own vertical track wherever their spans overlap, and where a
   // horizontal line crosses another's vertical it jumps over it in a half circle. Coordinates are
   // divided by the tree's scale, so the lines also fit a scaled-down screen.
+  // A tree patched in place (morph in core.js) keeps its lines and observer: it is drawn again,
+  // from the room its columns need now.
   let watched=[];
   function connect(root,{onWiden=null}={}){
     watched=watched.filter(w=>{if(w.tree.isConnected)return true;w.observer.disconnect();return false;});
-    for(const tree of $$('.tree',root))watched.push(connectTree(tree,onWiden));
+    for(const tree of $$('.tree',root)){
+      const known=watched.find(w=>w.tree===tree);
+      if(!known){watched.push(connectTree(tree,onWiden));continue;}
+      known.onWiden=onWiden;
+      for(const round of tree.querySelectorAll('.bracketRound')){round.style.marginRight='';known.observer.observe(round);}
+      requestAnimationFrame(known.draw);
+    }
   }
   function connectTree(tree,onWiden){
     const ns='http://www.w3.org/2000/svg';
-    const overlay=document.createElementNS(ns,'svg');overlay.setAttribute('aria-hidden','true');overlay.classList.add('connectors');tree.prepend(overlay);
+    const overlay=document.createElementNS(ns,'svg');overlay.setAttribute('aria-hidden','true');overlay.dataset.morph='keep';overlay.classList.add('connectors');tree.prepend(overlay);
     const draw=()=>{
       if(!tree.isConnected||!tree.offsetWidth)return;
       const root=tree.getBoundingClientRect(),scale=root.width/tree.offsetWidth||1,plain=[],win=[];
@@ -243,7 +250,7 @@ const Board=(()=>{
           for(const t of src.targets)segments.push({src,out,y:t.y2,xa:src.xt,xb:t.x2});
         }
       }
-      if(widened){requestAnimationFrame(()=>{onWiden?.();draw();});return;}
+      if(widened){requestAnimationFrame(()=>{entry.onWiden?.();draw();});return;}
       // Horizontal lines jump over the verticals of other sources that they cross.
       const verticals=segments.filter(s=>s.vertical),r=3.5;
       for(const seg of segments){
@@ -260,7 +267,8 @@ const Board=(()=>{
     requestAnimationFrame(draw);document.fonts?.ready.then(draw);
     const observer=new ResizeObserver(draw);
     observer.observe(tree);tree.querySelectorAll('.bracketRound').forEach(round=>observer.observe(round));
-    return {tree,observer};
+    const entry={tree,observer,draw,onWiden};
+    return entry;
   }
-  return {who,bracket,standings,columns,cells,render,connect,isLive,knockFormat};
+  return {who,bracket,standings,columns,cells,tableTab,connect,isLive,knockFormat};
 })();

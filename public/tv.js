@@ -1,8 +1,8 @@
 "use strict";
 // Табло: full-screen pages for a TV, monitor or projector. They always show the viewer's picture,
 // even on the organizer's device; app.js reloads them while they are open.
-//  «Табло текст» (#tv/<id>): matches being played, the latest results and the standings.
-//  «Табло сетка» (#grid/<id>): the bracket alone, scaled to fill the screen.
+//  «Табло текст» (/tv/<id>): matches being played, the latest results and the standings.
+//  «Табло сетка» (/grid/<id>): the bracket alone, scaled to fill the screen.
 const TV=(()=>{
   let lastSync=null,online=true,wake=null,clockTimer=0,idleTimer=0,layoutFrame=0,qr={id:null,svg:''};
   // Standings pager: the sections to show, the pages that fit the screen and the page shown.
@@ -37,7 +37,7 @@ const TV=(()=>{
 <div class="tvRound"><span>Текущий раунд</span><strong>${label(roundText(s))}</strong></div><div class="tvClock"><span>Время</span><strong id="tvClock">${time()}</strong></div></header>
 ${body}
 <footer class="tvFoot">${localMode?'':html`<div class="tvQR">${raw(qr.svg)}</div><p>Наведите камеру телефона на код, чтобы открыть таблицу и сетку турнира.</p>`}
-<span class="tvSync${online?'':' off'}" id="tvSync">${statusText()}</span><div class="tvControls"><button class="themeSwitch tvThemeSwitch" data-act="tvTheme" role="switch" aria-checked="${String(document.documentElement.dataset.theme==='dark')}" aria-label="Тёмная тема табло" title="Тёмная тема"><svg class="icon sunIcon" aria-hidden="true"><use href="#sun"/></svg><svg class="icon moonIcon" aria-hidden="true"><use href="#moon"/></svg><span class="knob" aria-hidden="true"></span></button>${document.fullscreenEnabled?html`<button data-act="tvFull" id="tvFull">${icon('expand')}${document.fullscreenElement?'Обычный режим':'Во весь экран'}</button>`:''}<a href="#t/${t.id}">${icon('x')}Выйти</a></div></footer></div>`;
+<span class="tvSync${online?'':' off'}" id="tvSync">${statusText()}</span><div class="tvControls"><button class="themeSwitch tvThemeSwitch" data-act="tvTheme" role="switch" aria-checked="${String(document.documentElement.dataset.theme==='dark')}" aria-label="Тёмная тема табло" title="Тёмная тема"><svg class="icon sunIcon" aria-hidden="true"><use href="#sun"/></svg><svg class="icon moonIcon" aria-hidden="true"><use href="#moon"/></svg><span class="knob" aria-hidden="true"></span></button>${document.fullscreenEnabled?html`<button data-act="tvFull" id="tvFull">${icon('expand')}${document.fullscreenElement?'Обычный режим':'Во весь экран'}</button>`:''}<a href="${Routes.href('t/'+t.id)}">${icon('x')}Выйти</a></div></footer></div>`;
   }
   function mounted(){
     if(!clockTimer)clockTimer=setInterval(()=>{const c=document.getElementById('tvClock');if(c)c.textContent=time();},10000);

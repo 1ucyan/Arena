@@ -1,7 +1,58 @@
 "use strict";
-// Shared by every page script: the mode, safe markup, delegated events, the dialog and the toast.
-// The GitHub Pages copy sets localMode to true: tournaments then live only in this browser.
-const localMode=location.protocol==='file:';
+// Shared by every page script: the mode, the routes, safe markup, delegated events, the dialog,
+// the toast and the patching of a re-drawn page.
+// The mode: the Worker marks the pages it serves with <meta name="arena-server">. Without it (a
+// folder opened from disk, GitHub Pages or any other static hosting) there is no server, and
+// tournaments live only in this browser.
+const localMode=!document.querySelector('meta[name="arena-server"]');
+// Where the scripts are, for those loaded later (admin.js), whatever the page's address.
+const SCRIPT_BASE=document.currentScript?.src||location.href;
+const loaded=new Map();
+function loadScript(name){
+  if(!loaded.has(name))loaded.set(name,new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=new URL(name,SCRIPT_BASE).href;
+    script.onload=resolve;script.onerror=()=>{loaded.delete(name);script.remove();reject(Error('Не удалось загрузить страницу. Проверьте подключение и обновите её.'));};
+    document.head.append(script);
+  }));
+  return loaded.get(name);
+}
+
+// Routes: «home», «mine», «admin», «admin/enter/<id>», «t/<id>», «tv/<id>», «grid/<id>»,
+// «protocol/<id>». With a server they are paths (/t/<id>): the Worker answers them with the page
+// and puts the tournament's name into its title and link preview. Without one they follow «#»
+// (#t/<id>), the only part of an address a static host ignores.
+const Routes=(()=>{
+  const VALID=/^(home|mine|admin|admin\/enter\/[\da-f-]{36}|(t|tv|grid|protocol)\/[\da-f-]{36})$/i;
+  const valid=r=>VALID.test(r);
+  const current=()=>(localMode?location.hash.slice(1):decodeURI(location.pathname).replace(/^\/+|\/+$/g,''))||'home';
+  const href=r=>localMode?'#'+r:'/'+(r==='home'?'':r);
+  const url=r=>localMode?location.href.split('#')[0]+'#'+r:location.origin+href(r);
+  let onRoute=null;
+  function go(r,{replace=false}={}){
+    if(localMode){if(replace)location.replace('#'+r);else location.hash=r;return;}
+    history[replace?'replaceState':'pushState'](null,'',href(r));onRoute?.();
+  }
+  function listen(fn){
+    onRoute=fn;
+    window.addEventListener(localMode?'hashchange':'popstate',fn);
+    if(localMode)return;
+    // Old links with «#» opened in this tab, and links of this site, which change the page
+    // without loading it again.
+    window.addEventListener('hashchange',fn);
+    document.addEventListener('click',ev=>{
+      const a=ev.target.closest('a[href]');
+      if(!a||ev.defaultPrevented||ev.button!==0||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||(a.target&&a.target!=='_self')||a.hasAttribute('download'))return;
+      const to=new URL(a.href);
+      if(to.origin!==location.origin||to.hash)return;
+      const r=decodeURI(to.pathname).replace(/^\/+|\/+$/g,'')||'home';
+      if(!valid(r))return;
+      ev.preventDefault();
+      if(to.pathname!==location.pathname)history.pushState(null,'',to.pathname);
+      fn();
+    });
+  }
+  return {valid,current,href,url,go,listen};
+})();
 const E=ArenaEngine;
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>[...root.querySelectorAll(s)];
@@ -151,4 +202,38 @@ const Hyphen=(()=>{
   window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>run(),120);});
   document.fonts?.ready.then(()=>run());
   return {run,syllables};
+})();
+
+// Draws markup into an element by changing only what differs from what is shown, so a new score
+// keeps the keyboard focus, a selected text, scroll positions and whatever is typed in a field.
+// Nodes are matched in order by tag, id and data-key; elements marked data-morph="keep" (drawn by
+// scripts, like the bracket lines) are left alone. An inline style set by a script stays while
+// the new markup sets none.
+const morph=(()=>{
+  const keep=n=>n.nodeType===1&&n.dataset.morph==='keep';
+  const same=(a,b)=>a.nodeType===b.nodeType&&a.nodeName===b.nodeName&&
+    (a.nodeType!==1||(a.id===b.id&&a.getAttribute('data-key')===b.getAttribute('data-key')));
+  const editing=el=>el===document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.nodeName);
+  function children(old,next){
+    let o=old.firstChild;
+    for(const n of [...next.childNodes]){
+      while(o&&keep(o))o=o.nextSibling;
+      if(o&&same(o,n)){node(o,n);o=o.nextSibling;}else old.insertBefore(n,o);
+    }
+    while(o){const after=o.nextSibling;if(!keep(o))o.remove();o=after;}
+  }
+  function node(o,n){
+    if(o.nodeType!==1){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return;}
+    for(const {name} of [...o.attributes])if(!n.hasAttribute(name)&&name!=='style')o.removeAttribute(name);
+    for(const {name,value} of [...n.attributes])if(o.getAttribute(name)!==value)o.setAttribute(name,value);
+    if(o.nodeName==='TEXTAREA'){if(!editing(o))o.value=n.value;return;}
+    children(o,n);
+    if(editing(o))return;
+    if(o.nodeName==='INPUT'){if(o.value!==n.value)o.value=n.value;o.checked=n.checked;}
+    else if(o.nodeName==='SELECT')o.selectedIndex=n.selectedIndex;
+  }
+  return (target,markup)=>{
+    const t=document.createElement('template');t.innerHTML=String(markup);
+    children(target,t.content);
+  };
 })();

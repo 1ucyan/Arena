@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#f8fafc"><meta name="description" content="Создание спортивных турниров, жеребьёвка, турнирные сетки и результаты матчей.">
 <link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
 <script src="theme.js"></script>
-<!-- Plain scripts in order, no modules: the page also opens from a folder (file://). -->
-<script src="engine.js" defer></script><script src="participants.js" defer></script><script src="qr.js" defer></script><script src="art.js" defer></script><script src="export.js" defer></script><script src="core.js" defer></script><script src="board.js" defer></script><script src="tv.js" defer></script><script src="app.js" defer></script>
+<!-- Plain scripts in order, no modules: the page also opens from a folder (file://). admin.js is
+     loaded by app.js on the admin's page only. -->
+<script src="shared.js" defer></script><script src="engine.js" defer></script><script src="participants.js" defer></script><script src="qr.js" defer></script><script src="art.js" defer></script><script src="export.js" defer></script><script src="core.js" defer></script><script src="board.js" defer></script><script src="tv.js" defer></script><script src="wizard.js" defer></script><script src="tournament.js" defer></script><script src="protocol.js" defer></script><script src="access.js" defer></script><script src="app.js" defer></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
