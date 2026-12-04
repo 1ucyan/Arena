@@ -2,7 +2,8 @@
 // wrangler.jsonc, ADMIN_PASSWORD as a secret: npx wrangler secret put ADMIN_PASSWORD). A correct
 // pair gives this browser an admin session for 12 hours in its own HTTP-only cookie. The admin
 // sees every tournament, can enter any of them as organizer and can delete them.
-import {json} from "./tournaments.js";
+import "../public/shared.js";
+import {fold, json} from "./tournaments.js";
 import {notify} from "./live.js";
 import {CROSS_SITE, TOURNAMENT_ID, cookie, fromPage, grantOrganizer, hashToken, randomToken, readSmallJson, sessionHash} from "./access.js";
 
@@ -47,7 +48,7 @@ export async function admin(request, env, ctx, parts, allowed) {
   }
   if (what !== "tournaments" || extra !== undefined) return json({error: "Не найдено"}, 404);
   if (!await isAdmin(request, db)) return json({error: NOT_ADMIN}, 401);
-  if (rawId === undefined) return method === "GET" ? list(db) : method === "DELETE" ? removeMany(request, db, ctx, env) : refuse(["GET", "DELETE"]);
+  if (rawId === undefined) return method === "GET" ? list(db, new URL(request.url).searchParams) : method === "DELETE" ? removeMany(request, db, ctx, env) : refuse(["GET", "DELETE"]);
   const id = rawId.toLowerCase();
   if (!TOURNAMENT_ID.test(id)) return json({error: "Турнир не найден"}, 404);
   if (action === "organizer") return method === "POST" ? enter(request, db, id) : refuse(["POST"]);
@@ -77,16 +78,49 @@ async function signOut(request, db) {
   return json({admin: false}, 200, {"Set-Cookie": cookie("", 0, ADMIN_COOKIE)});
 }
 
-// A line per tournament: fields read from the document by SQLite, the activity times, the
-// organizer code (the admin can pass it on to an organizer who lost it) and the document itself,
-// from which the page works out the progress and the winner with the same engine as the
-// tournament page. The document stays text here and is parsed by the page.
-async function list(db) {
-  const {results} = await db.prepare(`SELECT id, json_extract(doc, '$.name') AS name, json_extract(doc, '$.sport') AS sport,
-    json_extract(doc, '$.format') AS format, json_extract(doc, '$.date') AS date, json_extract(doc, '$.dateEnd') AS date_end, json_array_length(doc, '$.players') AS players,
-    json_extract(doc, '$.finished') AS finished, archived, created_at, updated_at, last_login_at, last_result_at, organizer_code, doc
-    FROM tournaments ORDER BY created_at DESC`).all();
-  return json({tournaments: results.map(r => ({...r, finished: !!r.finished, archived: !!r.archived}))});
+// One page of the list. The page asks for the current and the finished tournaments separately
+// (section), filtered by a part of the name (q), the format and the state, sorted by a column;
+// each answer has its rows, how many match and how many tournaments there are in all. Rows hold
+// the columns kept for this list (migrations/0003), never the documents.
+//   ?section=current|done &q= &format= &state=live|finished|archived|idle &sort= &dir=1|-1 &offset= &limit=
+export const IDLE_DAYS = 90;
+const ACTIVITY = "max(created_at, updated_at, coalesce(last_login_at, 0), coalesce(last_result_at, 0))";
+const quote = text => "'" + text.replace(/'/g, "''") + "'";
+const FORMAT_LABEL = "CASE format " + Object.entries(globalThis.ArenaShared.FORMAT_LABELS).map(([k, v]) => `WHEN ${quote(k)} THEN ${quote(v)}`).join(" ") + " END";
+const SORTS = {
+  id: "id", name: "search", format: FORMAT_LABEL, created: "created_at", login: "last_login_at", result: "last_result_at",
+  status: "CASE WHEN archived = 1 THEN 'В архиве' WHEN finished = 1 THEN 'Завершён' ELSE 'Идёт' END",
+  progress: "CASE WHEN total > 0 THEN 1.0 * played / total END", activity: ACTIVITY,
+};
+const STATES = {
+  live: "finished = 0 AND archived = 0", finished: "finished = 1 AND archived = 0", archived: "archived = 1",
+  idle: `${ACTIVITY} < ?`,
+};
+const COLUMNS = `id, name, sport, format, date, date_end, players, finished, archived, created_at, updated_at, last_login_at,
+  last_result_at, organizer_code, played, total, winner, ${ACTIVITY} AS activity`;
+async function list(db, params) {
+  const where = [params.get("section") === "done" ? "(finished = 1 OR archived = 1)" : "finished = 0 AND archived = 0"], binds = [];
+  const q = fold(params.get("q")).slice(0, 150);
+  if (q) { where.push("instr(search, ?) > 0"); binds.push(q); }
+  const format = params.get("format");
+  if (format && /^[a-zA-Z]{1,20}$/.test(format)) { where.push("format = ?"); binds.push(format); }
+  const state = STATES[params.get("state")];
+  if (state) { where.push(state); if (state.includes("?")) binds.push(Date.now() - IDLE_DAYS * 864e5); }
+  const key = SORTS[params.get("sort")] ? params.get("sort") : "created", dir = params.get("dir") === "1" ? "ASC" : "DESC";
+  const offset = Math.max(0, Math.min(1e6, Number.parseInt(params.get("offset"), 10) || 0));
+  const limit = Math.max(1, Math.min(200, Number.parseInt(params.get("limit"), 10) || 50));
+  const filter = where.join(" AND ");
+  // A missing value goes last either way; equal values keep the newest first.
+  const order = `(${SORTS[key]}) IS NULL, ${SORTS[key]} ${dir}, created_at DESC`;
+  const [page, count, all] = await db.batch([
+    db.prepare(`SELECT ${COLUMNS} FROM tournaments WHERE ${filter} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...binds, limit, offset),
+    db.prepare(`SELECT count(*) AS n FROM tournaments WHERE ${filter}`).bind(...binds),
+    db.prepare("SELECT count(*) AS n FROM tournaments"),
+  ]);
+  return json({
+    tournaments: page.results.map(r => ({...r, finished: !!r.finished, archived: !!r.archived})),
+    found: count.results[0].n, all: all.results[0].n, offset, limit, idleDays: IDLE_DAYS,
+  });
 }
 
 // The admin's browser becomes an organizer of the tournament, as after signing in with its code.

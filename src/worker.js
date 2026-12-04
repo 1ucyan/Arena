@@ -1,13 +1,14 @@
-// Арена on Cloudflare Workers. Pages and scripts are static assets from ./public; this Worker
-// answers /api/*, keeps tournaments in the D1 database bound as DB, passes live updates through
+// Арена on Cloudflare Workers. Scripts, styles and fonts are static assets from ./public; this
+// Worker serves the page at its addresses (page.js), answers /api/*, keeps tournaments in the D1 database bound as DB, passes live updates through
 // the TournamentLive Durable Object, serves the admin's API (admin.js) and clears expired
 // sessions every night.
-import {json, jsonWithDoc, readDoc} from "./tournaments.js";
+import {ROW_COLUMNS, json, jsonWithDoc, readDoc} from "./tournaments.js";
 import {notify} from "./live.js";
+import {page} from "./page.js";
 import {admin, isAdmin} from "./admin.js";
 import {
   BAD_KEY, CROSS_SITE, ONLY_ORGANIZER, TOURNAMENT_ID, clearedCookie, fromPage, grantOrganizer, grantSql,
-  hashKey, newOrganizerKey, normalizeKey, readSmallJson, sessionHash,
+  newOrganizerKey, normalizeKey, readSmallJson, sessionHash,
 } from "./access.js";
 
 export {TournamentLive} from "./live.js";
@@ -21,7 +22,7 @@ const TOO_MANY = "Слишком много попыток подряд. Под�
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (url.pathname !== "/api" && !url.pathname.startsWith("/api/")) return await page(request, env, url) ?? env.ASSETS.fetch(request);
     try {
       return await api(request, env, ctx, url);
     } catch (error) {
@@ -84,8 +85,9 @@ async function create(request, env) {
   const db = env.DB, id = crypto.randomUUID(), key = newOrganizerKey(), now = Date.now();
   const grant = await grantOrganizer(db, request, id);
   await db.batch([
-    db.prepare("INSERT INTO tournaments (id, doc, key_hash, organizer_code, created_at, updated_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, data.doc, await hashKey(key), key, now, now, now),
+    db.prepare(`INSERT INTO tournaments (id, doc, organizer_code, created_at, updated_at, last_login_at, ${ROW_COLUMNS.join(", ")})
+      VALUES (?, ?, ?, ?, ?, ?, ${ROW_COLUMNS.map(() => "?").join(", ")})`)
+      .bind(id, data.doc, key, now, now, now, ...data.row),
     ...grant.statements,
   ]);
   return json({id, version: 1, role: "organizer", archived: false, key}, 201, {"Set-Cookie": grant.cookie});
@@ -135,9 +137,10 @@ async function update(request, db, ctx, env, id) {
   if (!data || !Number.isSafeInteger(data.version)) return json({error: BAD_DATA}, 400);
   const now = Date.now();
   const done = await db.prepare(`UPDATE tournaments SET doc = ?1, version = version + 1, updated_at = ?3,
-    last_result_at = CASE WHEN json_extract(doc, '$.results') IS json_extract(?1, '$.results') THEN last_result_at ELSE ?3 END
+    last_result_at = CASE WHEN json_extract(doc, '$.results') IS json_extract(?1, '$.results') THEN last_result_at ELSE ?3 END,
+    ${ROW_COLUMNS.map((c, i) => c + " = ?" + (6 + i)).join(", ")}
     WHERE id = ?4 AND version = ?5 AND archived = 0 AND ${grantSql(4, 2, 3)}`)
-    .bind(data.doc, await sessionHash(request), now, id, data.version).run();
+    .bind(data.doc, await sessionHash(request), now, id, data.version, ...data.row).run();
   if (!done.meta.changes) return await refusal(db, request, id, data.version) ?? json({error: ARCHIVED}, 409);
   ctx.waitUntil(notify(env, id, data.version + 1));
   return json({id, version: data.version + 1});
@@ -170,8 +173,8 @@ async function showKey(request, db, id) {
 async function newKey(request, db, id) {
   if (!fromPage(request)) return json({error: CROSS_SITE}, 403);
   const session = await sessionHash(request), now = Date.now(), key = newOrganizerKey();
-  const done = await db.prepare(`UPDATE tournaments SET key_hash = ?1, organizer_code = ?5 WHERE id = ?4 AND ${grantSql(4, 2, 3)}`)
-    .bind(await hashKey(key), session, now, id, key).run();
+  const done = await db.prepare(`UPDATE tournaments SET organizer_code = ?1 WHERE id = ?4 AND ${grantSql(4, 2, 3)}`)
+    .bind(key, session, now, id).run();
   if (!done.meta.changes) return await refusal(db, request, id, null) ?? json({error: ONLY_ORGANIZER}, 403);
   await db.prepare("DELETE FROM session_grants WHERE tournament_id = ? AND session_hash <> ?").bind(id, session).run();
   return json({key});

@@ -8,7 +8,8 @@ export const SESSION_TTL = 90 * 24 * 60 * 60 * 1000;
 const KEY_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const KEY_FORMAT = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 const TOKEN_FORMAT = /^[\w-]{43}$/;
-export const TOURNAMENT_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
+import "../public/shared.js";
+export const TOURNAMENT_ID = globalThis.ArenaShared.TOURNAMENT_ID;
 
 export const ONLY_ORGANIZER = "Изменять турнир может только организатор. Войдите по ссылке или коду организатора.";
 export const BAD_KEY = "Код организатора не подходит. Проверьте его или спросите у организатора: возможно, выпущен новый код.";
@@ -18,7 +19,6 @@ async function sha256(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
 }
-export const hashKey = key => sha256("organizer-key\n" + key);
 export const hashToken = token => sha256("session\n" + token);
 
 /** 60 random bits written as 12 base32 characters: short enough to type from another device,
