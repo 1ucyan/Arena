@@ -50,9 +50,12 @@ export function validDoc(d) {
   if (!optional(d.seeds, v => S.SEEDS.includes(v) && 2 * v <= n)) return false;
   if (!isObject(d.results)) return false;
   const player = v => int(v) && v >= 0 && v < n;
+  // The key must belong to a phase of this format, with a group where the phase has groups.
+  const phases = S.PHASES[d.format];
+  const phaseOf = key => phases.includes(key[0]) && (S.GROUPED[key[0]] === d.format) === /^.\d/.test(key);
   return Object.entries(d.results).every(([key, r]) => {
     const m = RESULT_KEY.exec(key);
-    if (!m || !player(+m[1]) || !player(+m[2]) || +m[1] >= +m[2]) return false;
+    if (!m || !phaseOf(key) || !player(+m[1]) || !player(+m[2]) || +m[1] >= +m[2]) return false;
     return isObject(r) && Object.keys(r).length > 0 && only(r, RESULT_FIELDS) &&
       optional(r.s, pair) && optional(r.live, pair) && !(r.s && r.live) &&
       optional(r.w, v => v === +m[1] || v === +m[2]) && (r.w === undefined || (r.s && r.s[0] === r.s[1])) &&

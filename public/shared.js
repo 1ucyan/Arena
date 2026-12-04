@@ -17,6 +17,11 @@ globalThis.ArenaShared=Object.freeze({
   SEEDS:Object.freeze([2,4,8]),
   // A meeting's key: phase letter, group, round and the pair, e.g. «L2.3.4-9» (engine.js, pair()).
   RESULT_KEY:/^[LKDFT]\d{0,6}\.\d{1,4}\.(\d{1,3})-(\d{1,3})$/,
+  // The phases each format has, by the first letter of a key (L round robin, K knock-out, T the
+  // match for third place, D the brackets of double elimination, F a final), and whether the
+  // key names a group (groups 1, 2…; in double elimination 1 is the upper bracket, 2 the lower).
+  PHASES:Object.freeze({single:'KT',double:'DF',round:'L',roundFinal:'LF',groups:'LKT'}),
+  GROUPED:Object.freeze({L:'groups',D:'double'}),
   // The largest request with a document, in characters of its JSON.
   MAX_BODY:1200000,
   TOO_LARGE:'Турнир слишком большой для сохранения на сервере. Уменьшите число участников или выберите другой формат.',

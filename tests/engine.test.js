@@ -345,5 +345,7 @@ test("the server's check refuses what the engine never writes", () => {
   assert.ok(!validDoc({...doc, results: {"K.1.0-9": {s: [1, 0]}}}));
   assert.ok(!validDoc({...doc, results: {"K.1.1-0": {s: [1, 0]}}}));
   assert.ok(!validDoc({...doc, results: {"K.1.0-1": {s: [1, 1]}}}));
+  assert.ok(!validDoc({...doc, results: {"L.1.0-1": {s: [1, 0]}}}), "a round-robin key in a knock-out");
+  assert.ok(!validDoc({...doc, results: {"K2.1.0-1": {s: [1, 0]}}}), "a group in a knock-out key");
   assert.ok(!validDoc({...doc, name: "<b>" + "x".repeat(S.TEXT.name) + "</b>"}));
 });
