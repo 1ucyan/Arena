@@ -17,20 +17,17 @@
 //            that were replayed, at: when the result came in (in double elimination also the
 //            order in which the lower bracket pairs), live:[lo,hi], c: court, r: referee}
 const ArenaEngine=(()=>{
-  const VERSION=2;
-  const labels={single:'Олимпийская',double:'С «подвалом»',round:'Круговая',roundFinal:'Круговая с финалом',groups:'Групповая + плей-офф'};
+  const S=globalThis.ArenaShared,VERSION=S.DOC_VERSION;
+  const labels=S.FORMAT_LABELS;
   const defaultPoints={win:2,draw:1,loss:0};
-  // The most participants of a format. A round robin of n has n(n-1)/2 matches: with more than 64
-  // the table of meetings is unreadable and the stored results outgrow the server's limit before
-  // the end; double elimination of more than 256 takes too long to replay on a phone.
-  // src/tournaments.js checks the same numbers.
-  const maxPlayers={single:512,double:256,round:64,roundFinal:64,groups:512};
+  // The most participants of a format (shared.js; the server checks the same numbers).
+  const maxPlayers=S.MAX_PLAYERS;
   // Places on equal points: the organizer's order of these criteria, then the draw order.
   const tiebreakLabels={diff:['Разница мячей','Забитые минус пропущенные'],h2h:['Личные встречи','Очки во встречах между равными участниками'],
     for:['Забитые мячи','Больше забитых — выше'],wins:['Количество побед','Больше побед — выше']};
   const defaultTiebreak=['diff','h2h','for','wins'];
   const PHASE_CODE={league:'L',knock:'K',double:'D',final:'F',third:'T'};
-  const KEY=/^[LKDFT]\d{0,6}\.\d{1,4}\.\d{1,3}-\d{1,3}$/;
+  const KEY=S.RESULT_KEY;
   const pairKey=(a,b)=>a<b?a+'/'+b:b+'/'+a;
   const clone=v=>structuredClone(v);
   const knockFormat=format=>format==='single'||format==='double';
@@ -53,7 +50,7 @@ const ArenaEngine=(()=>{
   // ─── Seeding ─────────────────────────────────────────────────────────────────────────────
   // The first k participants of the list are seeded, 1st the strongest. Only the draw (the seed
   // order) knows about it: derive() builds the matches from that order as for any other draw.
-  const SEEDS=[2,4,8];
+  const SEEDS=S.SEEDS;
   const seedCount=(k,n)=>SEEDS.includes(k)&&2*k<=n?k:0;
   function seededDraw(n,k,format){
     const out=new Array(n).fill(null),pick=list=>list[Math.floor(Math.random()*list.length)];
@@ -359,6 +356,20 @@ const ArenaEngine=(()=>{
     return new Map(order.map((id,i)=>[id,i+1]));
   }
 
+  /** The progress of a tournament: matches played and the matches its format will need (double
+   *  elimination: without an extra final that has not come up), never fewer than are known; and
+   *  the winner's name or null. The admin's list shows it; the page sends it with every save. */
+  function progress(s){
+    const n=s.players.length;let total;
+    if(s.format==='single')total=n-1+(n>=4?1:0);
+    else if(s.format==='double')total=2*n-2+(s.matches.some(m=>m.phase==='final'&&m.round===2)?1:0);
+    else if(s.format==='round')total=n*(n-1)/2;
+    else if(s.format==='roundFinal')total=n*(n-1)/2+1;
+    else{const sizes=Object.values(s.groups).map(g=>g.length),p=2*sizes.length;total=sizes.reduce((sum,k)=>sum+k*(k-1)/2,0)+p-1+(p>=4?1:0);}
+    const played=s.matches.filter(m=>m.score).length;
+    return {played,total:Math.max(total,s.matches.length,played),winner:s.champion==null?null:s.players[s.champion]};
+  }
+
   // ─── Changing a document. Every change returns a new document. ───────────────────────────
   /** A new tournament with a random draw; settings.seeds: the first participants are seeded. */
   function create(settings,players,format){
@@ -459,6 +470,7 @@ const ArenaEngine=(()=>{
   }
 
   return {VERSION,KEY,SEEDS,seedCount,labels,defaultPoints,maxPlayers,tiebreakLabels,defaultTiebreak,roundName,afterByes,playoffDraw,knockFormat,
-    create,derive,table,podium,places,busy,started,redraw,setMatch,setResult,configure,rename,finish};
+    create,derive,table,podium,places,progress,busy,started,redraw,setMatch,setResult,configure,rename,finish};
 })();
-if(typeof module!=='undefined'&&module.exports)module.exports=ArenaEngine;
+// The tests (tests/) and the Worker import this file; they find the engine here.
+globalThis.ArenaEngine=ArenaEngine;
