@@ -47,7 +47,7 @@ function zip(entries) {
 const read = file => readFileSync(join(root, file));
 const project = files.filter(f => !f.startsWith(".github/")).map(f => {
   let data = read(f);
-  if (f === "wrangler.jsonc") data = Buffer.from(data.toString("utf8").replace(/("database_id":\s*")[^"]+"/, "$10000000-0000-0000-0000-000000000000\""));
+  if (f === "wrangler.jsonc") data = Buffer.from(data.toString("utf8").replace(/("database_id":\s*")[^"]+"/, (_, head) => head + "00000000-0000-0000-0000-000000000000\""));
   return ["arena-cloudflare/" + f, data];
 });
 const pages = files.filter(f => f.startsWith("public/") && f !== "public/_headers").map(f => ["arena-github-pages/" + f.slice("public/".length), read(f)]);
