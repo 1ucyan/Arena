@@ -18,7 +18,7 @@
       "binding": "DB",
       "database_name": "arena",
       // Замените на database_id, который выведет команда: npx wrangler d1 create arena
-      "database_id": "073ab1ec-f8ea-4d89-b3a5-605c6babbe8d",
+      "database_id": "5e963f59-4ffe-4439-b381-45292422cb0c",
       "migrations_dir": "migrations"
     }
   ],
