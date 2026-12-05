@@ -1,0 +1,36 @@
+# Сайт «Арена» на Node (server/node.js). Установка — deploy/README.md.
+[Unit]
+Description=Arena tournament site
+After=network.target
+
+[Service]
+Type=simple
+User=arena
+Group=arena
+WorkingDirectory=/opt/arena
+EnvironmentFile=/etc/arena/arena.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/node.js
+Restart=on-failure
+RestartSec=3
+
+# База и бэкапы: /var/lib/arena (создаёт systemd, владелец arena).
+StateDirectory=arena
+StateDirectoryMode=0750
+
+# Ограничения: код и система только для чтения, писать можно лишь в /var/lib/arena.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

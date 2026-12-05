@@ -1,0 +1,13 @@
+[Unit]
+Description=Arena database backup
+
+[Service]
+Type=oneshot
+User=arena
+Group=arena
+ExecStart=/opt/arena/deploy/backup.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/arena
+PrivateTmp=true
