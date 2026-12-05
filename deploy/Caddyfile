@@ -1,13 +1,13 @@
 # Caddy перед сайтом: HTTPS-сертификат (Let's Encrypt), сжатие и передача запросов в Node.
 # Установка: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
-# Домен должен указывать на сервер (A-запись), иначе сертификат не выдадут.
+# Каждое имя ниже должно указывать на сервер (A-запись), иначе сертификат не выдадут.
 
-vnlab.ru {
+arena.vnlab.ru {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8787
 }
 
-# www ведёт на основной адрес.
-www.vnlab.ru {
-	redir https://vnlab.ru{uri} permanent
+# Остальные адреса сервера ведут на основной, сохраняя путь (/t/<id> и т. п.).
+vnlab.ru, www.vnlab.ru, 85-202-205-140.sslip.io {
+	redir https://arena.vnlab.ru{uri} permanent
 }
